@@ -1,0 +1,200 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DFS + Memoization · Count Paths in a DAG</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bl:#4da3ff;--ye:#ffd166;--gr:#3ddc84;--re:#ff5c6c;--tx:#f1f1f5;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:#0a0b0e;color:#eee;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#wrap{position:relative;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;color:var(--tx);font-family:'Caveat','Segoe Print','Comic Sans MS',cursive;font-weight:700;background:#15171c repeating-linear-gradient(transparent 0 71px,#1e222a 71px 73px)}
+#stage::before{content:"";position:absolute;left:62px;top:0;bottom:0;width:4px;background:#5a2b2b}
+#stage>*{position:absolute}
+#title{left:0;right:0;top:600px;text-align:center;opacity:0;transition:.6s}#title b{display:block;font-size:260px;color:var(--bl);line-height:1}#title span{font-size:76px;color:var(--ye)}
+#top{left:90px;top:36px;font-size:34px;color:#7b8190}
+#badge{left:70px;right:40px;top:100px;height:230px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:80px;line-height:1;white-space:pre-line;color:var(--ye);transform:rotate(-1.5deg)}
+#badge.pop{animation:pop .45s}@keyframes pop{from{transform:scale(.6) rotate(-6deg);opacity:0}}
+#g{left:0;top:0;width:1080px;height:1000px;transition:transform .7s,opacity .6s;transform-origin:150px 560px}
+.base{stroke:#6b7283;stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.2s}
+.sk .base{stroke-dashoffset:0}.n{opacity:0;transition:opacity .8s}.sk .n{opacity:1}.sk .n.dim{opacity:.3}
+.ink{fill:none;stroke:transparent;stroke-width:10;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .8s ease}
+.ah{fill:transparent;stroke:none;transition:fill .2s .7s}
+.on .ink,.on2 .ink{stroke:var(--ye);stroke-dashoffset:0}.on .ah,.on2 .ah{fill:var(--ye)}
+.path .ink{stroke:var(--gr);stroke-dashoffset:0}.path .ah{fill:var(--gr)}
+.faint .ink{stroke:#2f7a52;stroke-dashoffset:0}.faint .ah{fill:#2f7a52}
+.unx .ink{stroke:var(--ye);stroke-dashoffset:0;stroke-dasharray:.04 .03}.unx .ah{fill:var(--ye)}
+.edge.dim{opacity:.15}
+.hl{fill:none;transition:.4s}.o{fill:#15171c;stroke:#e8e8ee;stroke-width:5;transition:.4s}
+.nb .hl{fill:#ffd16688}.cur .hl{fill:#4da3ffaa}.vis .hl{fill:#3ddc8466}.rep .hl{fill:#ff5c6caa}.src .o{stroke:var(--bl)}.dst .o{stroke:var(--gr)}
+.n text{fill:var(--tx);font:700 64px Caveat,cursive;text-anchor:middle;dominant-baseline:central}.n .lb{font-size:36px;fill:var(--ye)}
+#ring{fill:none;stroke:var(--bl);stroke-opacity:.6;stroke-width:16;transition:transform .5s cubic-bezier(.5,0,.2,1),opacity .3s}
+#trail{left:90px;right:40px;top:840px;font-size:54px;color:var(--bl)}
+#tok{left:0;top:0;background:#12301f;border:3px solid var(--gr);color:var(--gr);font-size:50px;padding:2px 20px;border-radius:14px;transition:.5s;white-space:nowrap;transform:rotate(-4deg)}
+.box{background:#1c2029;border:3px solid #3a4050;border-radius:14px;padding:8px 16px;box-shadow:5px 8px 14px #0006}
+#calls{left:90px;top:910px;width:490px;font-size:38px;line-height:1}#dp{left:610px;top:910px;width:420px;font-size:44px;line-height:1.1;border-color:var(--bl)}
+.h{font-size:26px;white-space:nowrap;color:#7b8190;border-bottom:2px solid #ffffff22;margin-bottom:6px}
+.r{padding:1px 8px;margin:3px 0;white-space:nowrap;overflow:hidden;border-left:9px solid var(--bl);animation:in .4s}.r.cur{background:#4da3ff44}.r.done{border-color:var(--gr);color:var(--gr)}
+.r.dup{border-color:var(--re);color:#ff9aa5;background:#ff5c6c33;animation:in .4s,pl .6s 3}.r.hit{border-color:var(--gr);color:var(--gr);background:#3ddc8433}.r.recv{animation:rv .9s}
+@keyframes in{from{opacity:0;transform:translateX(-30px)}}@keyframes pl{50%{box-shadow:0 0 26px var(--re)}}@keyframes rv{30%{background:#3ddc8477}}
+.dr{display:flex;justify-content:space-between;padding:2px 10px;border-bottom:2px dashed #ffffff22}.dr.hi{background:#1d4d33;color:var(--gr)}.dr.hi.m{background:#5a4a12;color:var(--ye)}
+#code{left:90px;top:1288px;font:700 38px 'Courier New',monospace;color:var(--gr);display:none;white-space:nowrap}
+#panel{left:90px;right:50px;top:910px;text-align:center;font-size:64px;line-height:1.3;display:none}#panel.half{right:auto;width:490px;font-size:46px}
+#stat{left:90px;right:50px;top:1350px;height:56px;display:none;align-items:center;gap:14px;font:600 30px 'Courier New',monospace;white-space:nowrap;overflow:hidden}
+#stat b{font:700 40px Caveat,cursive;padding:0 16px;border-radius:12px;color:#111}
+.call{background:var(--bl)}.miss{background:var(--ye)}.hit,.base,.store{background:var(--gr)}.ret{background:#9ec5ff}
+#th{left:90px;right:60px;top:1415px;height:135px;display:none;align-items:center;gap:20px;padding:0 28px;background:#20232b;border:4px solid var(--ye);border-radius:60px;font-size:48px;line-height:1.05}
+#th.a{border-color:var(--gr)}#th.w{border-color:var(--re)}#th span{font-size:72px}#th.show{display:flex;animation:pop .45s}
+#cb{left:90px;right:50px;top:130px;height:1240px;background:#101218;border:3px solid #3a4050;border-radius:16px;padding:20px;font:600 33px/1.3 'Courier New',monospace;display:none;overflow:hidden}
+.cl{white-space:pre-wrap;word-break:break-word;padding:0 8px;border-radius:6px;transition:.3s}.cl.off{opacity:.3}.cl.on{background:#ffd16644;color:#fff;border-left:6px solid var(--ye)}
+#cap{left:80px;right:50px;top:1570px;height:300px;display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px;text-align:center;font-size:70px;line-height:1.08;align-content:center}
+#cap i{font-style:normal;color:#7b8190;border-radius:6px;padding:0 4px;transition:color .15s}
+#cap i.on{color:#14161b;background:var(--ye);animation:sw .25s}@keyframes sw{from{background:transparent;color:#7b8190}}
+#bar{left:0;bottom:0;height:12px;background:var(--bl);width:0}
+#ctl{margin:10px;display:flex;gap:10px;justify-content:center}button{background:#262634;color:#eee;border:1px solid #3a3a50;border-radius:10px;padding:11px 20px;font-size:16px;min-width:96px;cursor:pointer}button:disabled{opacity:.4;cursor:default}
+details{width:min(680px,94vw);margin-top:10px}table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px solid #2a2a38;padding:5px}td:first-child{color:#8fb0ff;white-space:nowrap}
+#seg{left:90px;right:40px;top:14px;height:8px;display:flex;gap:6px}#seg div{flex:1;background:#ffffff22;border-radius:4px;overflow:hidden}#seg i{display:block;height:100%;background:var(--ye);width:0}
+#vg,#gr,#fx,#act{left:0;top:0;width:100%;height:100%;pointer-events:none}
+#vg{background:radial-gradient(ellipse at 50% 45%,transparent 55%,#000b 100%)}
+#gr{opacity:.07;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr .6s steps(3) infinite}@keyframes gr{33%{background-position:40px 70px}66%{background-position:-60px 30px}}
+#fx{opacity:0}.f_red{animation:fl .9s;background:radial-gradient(transparent 30%,#ff5c6ccc)}.f_green{animation:fl .9s;background:radial-gradient(transparent 30%,#3ddc84aa)}.f_yellow{animation:fl .8s;background:radial-gradient(transparent 30%,#ffd166aa)}@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#stage.shk{animation:shk .5s}@keyframes shk{20%{translate:-16px 8px}40%{translate:14px -8px}60%{translate:-9px 5px}80%{translate:5px -2px}}
+#act{background:#0b0c10;opacity:0;transition:opacity .45s;display:flex;align-items:center;justify-content:center;text-align:center;font-size:130px;line-height:1.05;letter-spacing:8px;color:var(--ye)}
+#cta{left:90px;right:60px;top:380px;height:960px;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+#cta small{font-size:52px;color:#9aa1b2;letter-spacing:4px}#cta b{font-size:170px;color:var(--tx);line-height:1}#cta em{font-style:normal;font-size:250px;line-height:1;color:#14161b;background:var(--ye);padding:0 40px;border-radius:30px;transform:rotate(-3deg);animation:pop .6s}#cta span{font-size:200px;line-height:1;color:var(--ye);animation:bn 1s infinite}@keyframes bn{50%{transform:translateY(30px)}}
+.fl{left:0;top:0;z-index:5;background:var(--gr);color:#04120a;font:700 44px Caveat,cursive;padding:0 18px;border-radius:22px;box-shadow:0 0 22px #3ddc84aa;white-space:nowrap;pointer-events:none}
+</style></head><body>
+<div id="wrap"><div id="stage">
+<div id="top"></div>
+<div id="title"><b>DAY 04</b><span>SOLVING AN UNFAMILIAR DSA QUESTION</span></div>
+<div id="badge"></div>
+<svg id="g" viewBox="0 0 1080 1000"><g id="E"></g><g id="Nn"></g><circle id="ring" r="64" cx="0" cy="0" opacity="0"/></svg>
+<div id="trail"></div><div id="tok"></div>
+<div id="calls" class="box" style="display:none"></div><div id="dp" class="box" style="display:none"></div><div id="panel" class="box"></div>
+<div id="code"></div><div id="stat"></div><div id="th"></div><div id="cb"></div><div id="cap"></div><div id="bar"></div><div id="seg"></div><div id="cta"><small>FULL C++ CODE + DRY-RUN NOTES</small><b>COMMENT</b><em>“CODE”</em><span>⬇</span></div><div id="vg"></div><div id="gr"></div><div id="fx"></div><div id="act"></div>
+</div></div>
+<div id="ctl"><button id="pl">▶ Play</button><button id="pp">❚❚ Pause</button><button id="rs">↺ Restart</button></div>
+<script>
+const P=[[150,560],[400,400],[400,720],[680,560],[930,560]],EG=[[0,1],[0,2],[1,3],[2,3],[3,4]],$=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+const CODE=['class Solution {','public:','    int dfs(vector<vector<int>>& adj, int v, int start, vector<int>& dp) {','        if (start == v) return 1;','','        if (dp[start] != -1)','            return dp[start];','','        int count = 0;','','        for (auto it : adj[start]) {','            count = (count + dfs(adj, v, it, dp)) % 1000000007;','        }','','        return dp[start] = count;','    }','','    int countPaths(vector<vector<int>>& adj, int u, int v) {','        vector<int> dp(adj.size(), -1);','        return dfs(adj, v, u, dp);','    }','};'];
+const eEl={},nEl=[];
+EG.forEach(([a,b],q)=>{const[x1,y1]=P[a],[x2,y2]=P[b],dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,sx=x1+ux*50,sy=y1+uy*50,ex=x2-ux*54,ey=y2-uy*54,px=-uy*20,py=ux*20,bx=ex-ux*36,by=ey-uy*36;
+const g=document.createElementNS(NS,'g');g.setAttribute('class','edge');g.innerHTML=`<line class="base" pathLength="1" x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" style="transition-delay:${q*.15}s"/><line class="ink" pathLength="1" x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}"/><polygon class="ah" points="${ex+ux*4},${ey+uy*4} ${bx+px},${by+py} ${bx-px},${by-py}"/>`;$('E').appendChild(g);eEl[''+a+b]=g});
+P.forEach(([x,y],i)=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','n');g.innerHTML=`<circle class="hl" cx="${x}" cy="${y}" r="52"/><circle class="o" cx="${x}" cy="${y}" r="44"/><text x="${x}" y="${y+2}">${i}</text><text class="lb" x="${x}" y="${y+(i==2?92:-68)}"></text>`;$('Nn').appendChild(g);nEl.push(g)});
+let RP=0,AC=null,SND=0,DR=null;
+let S;const init=()=>S={n:{},e:{},ring:null,lab:{},tok:null,badge:'',k:0,rows:[],rowsOn:0,dp:[],dpOn:0,dpHi:-1,code:'',panel:null,half:0,zoom:0,faint:0,title:0,sk:0,trail:null,th:null,st:null,rv:null,mode:'',cl:[],fxn:0,fx:'',shk:0,act:null,fl:[],fln:0};
+const N=(i,c)=>S.n[i]=c,Ed=(k,c)=>S.e[k]=c,R=i=>S.ring=i,bd=t=>S.badge=t,Tk=(i,t)=>S.tok=i==null?null:{i,t},TR=a=>S.trail=a,H=(e,t,k)=>S.th=t?{e,t,k:k||'q'}:null,St=(k,t)=>{S.st={k,t};sfx(k=='hit'||k=='store'?'chime':k=='miss'?'blip':'tick')},Fx=(c,sh)=>{S.fx=c;S.shk=sh?1:0;S.fxn++;sfx(c=='red'?'low':c=='green'?'chime':'blip');if(sh)sfx('boom')},
+Fl=(a,b,v,dl)=>{if(RP)return;S.fl.push({a,b,v,dl:dl||0});S.fln++},Pu=(i,t,d)=>{S.rows.push({d:d||0,t,r:null,c:'',x:''});S.rv=null},clr=()=>{S.n={};S.e={};S.ring=null;S.lab={};S.tok=null;S.rv=null},
+Rt=(c,p,v)=>{const r=S.rows[c];r.r=v;r.c='done';S.rv=p;St('ret',`return ${v} → ${S.rows[p].t}`);Fl({r:c},{r:p},'↑ '+v)},
+Sv=(i,node,v,p)=>{const r=S.rows[i];r.r=v;r.c='done';S.dp[node]=''+v;S.dpHi=node;S.rv=p;St('store',p==null?`dp[${node}] = ${v} · return ${v}`:`dp[${node}] = ${v} · return ${v} → ${S.rows[p].t}`);Fl({r:i},{d:node},'dp = '+v);if(p!=null)Fl({r:i},{r:p},'↑ '+v,.75)};
+const LB={call:'CALL',miss:'CACHE MISS',hit:'CACHE HIT',base:'BASE CASE',ret:'RETURN',store:'DP STORE'};
+const BT=[],CHP=[];let SG=0;const B=(d,s,...st)=>BT.push({d,s,st,sg:SG}),CH=n=>CHP.push([n,BT.length]);
+CH('Hook');SG=1;
+B(2.6,'Ek hi function call… do baar kyun ho raha hai?',[0,()=>{S.sk=1;S.rowsOn=1;N(3,'rep');Ed('13','on');Ed('23','on');Ed('34','faint');Pu(0,'dfs(3, 4)');Pu(1,'dfs(3, 4)');S.rows[0].c='dup';S.rows[1].c='dup';bd('SAME CALL\nTWICE?!');Fx('red')}]);
+B(2.8,'Isi chhoti si galti se bade graphs mein code TLE ho jaata hai.',[0,()=>{S.zoom=1;bd('TLE');H('⏱️','Same kaam baar-baar = slow code','w')}]);
+B(2.6,'Aaj main iska fix dikhaungi – bilkul step by step.',[0,()=>{S.zoom=0;bd('THE FIX,\nSTEP BY STEP');H('🔧','Ek simple idea, poora game badal deta hai','a')}]);SG=0;
+CH('Question');
+B(2.2,'DAY 4 of solving unfamiliar DSA question',[0,()=>{clr();S.sk=0;S.rows=[];S.rowsOn=0;S.zoom=0;bd('');H();S.title=1;S.faint=1}]);
+B(1.8,'',[0,()=>{S.act='ACT I\nTHE QUESTION';sfx('act')}],[1.5,()=>{S.act=null}]);
+B(3,'Ek DAG diya hai, aur do nodes hain, u aur v.',[0,()=>{S.title=0;S.faint=0;S.sk=1;N(0,'src');N(4,'dst');S.lab={0:'u',4:'v'};H('🧭','Arrow = sirf ek direction mein jaana','q')}],[1.4,()=>bd('ARROWS = DIRECTED EDGES')]);
+B(3.2,'Humein batana hai ki u se v tak total kitne different paths exist karte hain.',[0,()=>{bd('COUNT DISTINCT PATHS');R(0);H('🤔','u se v tak kitne raaste?','q')}],[.7,()=>R(1)],[1.2,()=>R(3)],[1.7,()=>R(4)],[2.4,()=>R(null)]);
+B(2.2,'Toh sabse pehle, main u se explore karna start karungi.',[0,()=>{bd('START AT u');R(0);N(0,'cur src');Ed('01','on');Ed('02','on');TR([0]);H('🟡','Chalo, highlight karo – 0 se shuru','q')}]);
+B(3,'Uske neighbours dekhungi, aur kisi ek neighbour ko pick karungi.',[0,()=>{N(1,'nb');N(2,'nb');bd('PICK ONE NEIGHBOUR');H('🤷','1 ya 2? Kisi ek ko chunna padega','q')}],[1.3,()=>{N(1,'cur');N(2,'dim');Ed('02','dim');R(1);bd('PICK → 1');TR([0,1])}]);
+B(3,'Phir uske neighbours explore karungi, aur aise hi aage badhti jaungi.',[0,()=>{bd('GO DEEPER');Ed('13','on');H('➡️','Aage badho, jab tak end na aa jaye','q')}],[.9,()=>{N(1,'vis');N(3,'cur');R(3);Ed('01','path');TR([0,1,3])}]);
+B(3.5,'Ab jis moment main destination node v par pahunch gayi, iska matlab mujhe ek valid path mil gaya.',[0,()=>Ed('34','on')],[.8,()=>{N(3,'vis');N(4,'dst cur');R(4);Ed('13','path');Ed('34','path');TR([0,1,3,4])}],[1.2,()=>{bd('DESTINATION REACHED\nONE VALID PATH FOUND');H('🎉','Yesss! Ek path mil gaya','a');Fx('green')}]);
+B(2.4,'Toh return 1.',[0,()=>{bd('');S.code='if (start == v) return 1;';Tk(4,'return 1');H('📦','Is raaste ne bola: "mujhse 1 le lo"','a')}],[1,()=>Tk(3,'return 1')]);
+B(2.6,'Lekin abhi kaam khatam nahi hua!',[0,()=>{Tk();S.code='';bd('MORE NEIGHBOURS\nTO EXPLORE!');R(0);Ed('02','unx');N(2,'');H('😳','Ruko… kya yahi sab kuch hai?','w')}]);
+B(4.6,'Mujhe wapas aakar baaki neighbours bhi explore karne hain, kyunki ho sakta hai unke through bhi destination tak koi aur path mil jaaye.',[0,()=>{bd('');R(4);H('↩️','Wapas aao, doosre raaste bhi check karo','q')}],[.5,()=>{R(3);TR([0,1,3])}],[1,()=>{R(1);TR([0,1])}],[1.5,()=>{R(0);TR([0])}],[2.1,()=>{N(2,'cur');Ed('02','on');R(2);TR([0,2])}],[2.8,()=>{Ed('23','on');R(3);TR([0,2,3])}],[3.5,()=>{R(4);TR([0,2,3,4]);bd('ANOTHER VALID PATH!');H('✅','Pehle path ne doosre ko nahi roka','a')}]);
+B(2.6,'For example, node 0 ka ek aur neighbour hai 2.',[0,()=>{S.zoom=1;bd('');R(0);TR([0]);Ed('02','unx');S.lab[2]='UNEXPLORED!';H('👀','Yeh neighbour abhi tak chhua hi nahi','q')}]);
+B(2,'Toh main usse bhi explore karungi.',[0,()=>{Ed('02','on');R(2);N(2,'cur');delete S.lab[2];TR([0,2]);H('🟡','Chalo, 2 ko highlight karte hain','q')}]);
+B(3.8,'Aur jitne bhi valid paths milenge, un sabko add kar dungi.',[0,()=>{S.zoom=0;R(null);S.panel=['Path 1: 0→1→3→4 = 1'];H('➕','Sab paths ko jodte hain','q')}],[1,()=>S.panel=['Path 1: 0→1→3→4 = 1','Path 2: 0→2→3→4 = 1']],[2.2,()=>{S.panel=['1 + 1 = 2'];bd('TOTAL PATHS = 2');H('✅','Answer mil gaya… par kya yeh efficient hai?','a')}]);
+CH('Dry run');B(1.8,'',[0,()=>{S.act='ACT II\nTHE DRY RUN';sfx('act')}],[1.5,()=>{S.act=null}]);
+B(2.2,'Chalo, ab isko ek example se explore karte hain.',[0,()=>{clr();S.panel=null;S.code='';TR(null);bd('LET’S DRY RUN');H('📝','Ab step-by-step likh ke dekhte hain','q')}]);
+B(2.4,'Maan lo source node 0 hai aur destination node 4.',[0,()=>{N(0,'src');N(4,'dst');S.lab={0:'SRC',4:'DST'};bd('SOURCE = 0\nDESTINATION = 4')}]);
+B(2.2,'Toh hum dfs(0, 4) se start karenge.',[0,()=>{bd('');S.rowsOn=1;Pu(0,'dfs(0, 4)');N(0,'cur src');R(0);St('call','dfs(0, 4) → stack mein push');H('📒','Har call ko notes mein likhte jao','q')}]);
+B(2.4,'Ab 0 ke neighbours hain 1 aur 2.',[0,()=>{Ed('01','on');Ed('02','on');N(1,'nb');N(2,'nb');S.lab[1]='nbr';S.lab[2]='nbr'}]);
+B(2,'Pehle 1 ko pick karte hain.',[0,()=>{Ed('02','dim');N(2,'dim');delete S.lab[2];delete S.lab[1];H('☝️','Pehle 1, 2 ko baad mein','q')}]);
+B(2,'Toh call hogi dfs(1, 4).',[0,()=>{Pu(1,'dfs(1, 4)',1);N(0,'src');N(1,'cur');R(1);St('call','dfs(1, 4) → stack mein push')}]);
+B(2.2,'Ab 1 se hum 3 par jaayenge.',[0,()=>Ed('13','on')],[.7,()=>{N(1,'');N(3,'cur');R(3)}]);
+B(1.8,'Toh dfs(3, 4).',[0,()=>{Pu(2,'dfs(3, 4)',2);St('call','dfs(3, 4) → stack mein push');H('📌','Yaad rakhna: dfs(3, 4) – pehli baar','q')}]);
+B(1.8,'Aur 3 se 4 par.',[0,()=>{Ed('34','on');R(4);N(3,'');N(4,'dst cur');Pu(3,'dfs(4, 4)',3);St('call','dfs(4, 4) → stack mein push')}]);
+B(4.4,'Ab destination mil gaya, toh return 1.',[0,()=>{Ed('01','path');Ed('13','path');Ed('34','path');St('base','start == v → return 1');S.code='if (start == v) return 1;';H('🎉','Destination! 1 wapas bhejo','a')}],[1,()=>{S.code='';Rt(3,2,1);Tk(4,'return 1')}],[2.2,()=>{Rt(2,1,1);Tk(3,'return 1')}],[3.4,()=>{Rt(1,0,1);Tk(1,'return 1')}]);
+B(3.4,'Ab hum wapas aayenge aur 0 ke doosre neighbour, yaani 2, ko explore karenge.',[0,()=>{Tk();R(0);N(1,'');N(4,'dst');N(0,'cur src');S.rv=0;St('ret','BACK at dfs(0, 4) – abhi khatam nahi');H('☝️','Node 0 ka ek neighbour abhi baaki hai!','q')}],[1.6,()=>{N(2,'cur');Ed('02','on');R(2);St('call','0 → 2 explore')}]);
+B(2,'Toh call hogi dfs(2, 4).',[0,()=>{Pu(4,'dfs(2, 4)',1);N(0,'src');St('call','dfs(2, 4) → stack mein push')}]);
+B(2.4,'Aur ab 2 se hum phir 3 par pahunch gaye.',[0,()=>{Ed('23','on');R(3);N(2,'');N(3,'cur');Ed('01','faint');Ed('13','faint');Ed('34','faint');H('🧐','Hmm… yeh jagah familiar lag rahi hai','w')}]);
+B(1.4,'Wait a minute!',[0,()=>{S.zoom=1;bd('WAIT A\nMINUTE!');H('✋','Ruko ruko ruko…','w');Fx('red',1)}]);
+B(3.6,'dfs(3, 4) toh hum pehle hi call kar chuke hain!',[0,()=>{S.zoom=0;Pu(5,'dfs(3, 4)',2);S.rows[2].c='dup';S.rows[5].c='dup';N(3,'rep');St('call','dfs(3, 4) – DOOBARA!');Fx('red');H('😱','ARRE! Yeh toh pehle bhi call hua tha!','w')}],[1,()=>bd('SAME CALL AGAIN!')],[2.4,()=>bd('SAME SUBPROBLEM —\nCALCULATED AGAIN')]);
+B(5.6,'Lekin socho, node 3 se destination 4 tak kitne paths hain, iska answer toh same hi rahega, chahe main node 3 tak kisi bhi route se pahunchun.',[0,()=>{[0,1,2].forEach(i=>N(i,'dim'));N(3,'cur');['01','02','13','23'].forEach(k=>Ed(k,'dim'));Ed('34','on');bd('');S.panel=['0→1→3  then 3→4','0→2→3  then 3→4'];H('💡','Same node + same destination = same answer','q')}],[1.4,()=>bd('PATHS FROM\n3 TO 4 = ?')],[3.8,()=>{bd('ANSWER = 1');H('💡','Route kuch bhi ho, aage ka answer = 1','a');Fx('yellow')}]);
+B(2.6,'Matlab same calculation hum dobara kar rahe hain.',[0,()=>{S.panel=null;N(3,'rep');bd('REPEATED WORK');S.rows[5].x=' → redo…';H('⏳','Same kaam, dobara… time waste','w')}]);
+B(2,'Toh dobara calculate kyun karna?',[0,()=>{S.rows[5].x+=' ?';bd('WHY RECOMPUTE?');H('🙄','Jab answer pehle se pata hai, kyun karun?','w')}]);
+CH('The fix');B(1.8,'',[0,()=>{S.act='ACT III\nTHE FIX';sfx('act')}],[1.5,()=>{S.act=null}]);
+B(4.4,'Main har node ke liye store kar lungi ki us node se destination tak kitne paths exist karte hain.',[0,()=>{S.dpOn=1;S.dp=['?','?','?','?','?'];bd('dp[node] =\npaths to destination');H('📒','Notebook mein likh lo – baad mein kaam aayega','a')}],[2,()=>{S.dp[3]='1';S.dpHi=3}]);
+B(4.4,'Aur agar same node par dobara pahunchi, toh calculation repeat karne ke bajaye directly stored answer return kar dungi.',[0,()=>{R(3);S.dpHi=3;N(3,'cur');['34'].forEach(k=>Ed(k,'faint'));S.rows[5].x=' → 1 (cached)';S.rows[5].c='hit';St('hit','dp[3] = 1 → 3 → 4 dobara nahi');Fx('green');bd('ALREADY CALCULATED\nREUSE STORED ANSWER');H('😎','Exam mein notes se seedha answer dekh liya','a')}],[1.2,()=>{Tk(3,'dp[3] = 1');Fl({d:3},{r:5},'1')}],[2.6,()=>{Tk(2,'return 1');S.rv=4;Fl({r:5},{r:4},'↑ 1')}]);
+B(3.5,'And that’s where memoization comes in!',[0,()=>{Tk();bd('DFS + MEMOIZATION');H('💡','Ohh! Ab sab clear hai','a')}]);
+SG=1;CH('Memo dry run');
+B(3.4,'Ab isi example ko memoization ke saath dobara chalate hain.',[0,()=>{clr();S.rows=[];S.rowsOn=1;S.dpOn=1;S.dp=['-1','-1','-1','-1','-1'];S.dpHi=-1;S.st=null;S.zoom=0;S.code='';N(0,'src');N(4,'dst');S.lab={0:'SRC',4:'DST'};bd('WITH\nMEMOIZATION');H('📒','dp[node] = us node se destination tak paths','a')}]);
+B(3.2,'Pehle dfs(0, 4) call hoga, aur hum dp[0] check karenge – abhi yeh -1 hai.',[0,()=>{bd('');Pu(0,'dfs(0, 4)');N(0,'cur src');R(0);St('call','dfs(0, 4)')}],[1.4,()=>{St('miss','dp[0] == -1 → neighbours explore');S.dpHi=0}]);
+B(3.4,'Neighbour 1 chunte hain, toh dfs(1, 4) call hoga, aur dp[1] bhi -1 hai.',[0,()=>{Ed('01','on');N(0,'src');Pu(1,'dfs(1, 4)',1);N(1,'cur');R(1);S.dpHi=-1;St('call','dfs(1, 4)')}],[1.7,()=>{St('miss','dp[1] == -1');S.dpHi=1}]);
+B(3.4,'Phir 3 par jaate hain – dfs(3, 4) call hoga, aur dp[3] bhi -1 hai.',[0,()=>{Ed('13','on');N(1,'');Pu(2,'dfs(3, 4)',2);N(3,'cur');R(3);S.dpHi=-1;St('call','dfs(3, 4)')}],[1.7,()=>{St('miss','dp[3] == -1');S.dpHi=3}]);
+B(3.6,'Ab 4 par pahunchte hain – dfs(4, 4). Yahan base case hai: start == v, toh return 1.',[0,()=>{Ed('34','on');N(3,'');Pu(3,'dfs(4, 4)',3);N(4,'dst cur');R(4);S.dpHi=-1;St('call','dfs(4, 4)')}],[1.6,()=>{St('base','start == v → return 1');S.code='if (start == v) return 1;'}]);
+B(4.4,'dfs(4, 4) 1 return karta hai. dfs(3, 4) usse dp[3] mein store karke return karta hai, phir dfs(1, 4) bhi dp[1] = 1 store karta hai.',[0,()=>{S.code='';Rt(3,2,1);Tk(4,'return 1');Ed('34','path')}],[1.3,()=>{Sv(2,3,1,1);Tk(3,'dp[3] = 1');Ed('13','path')}],[2.9,()=>{Sv(1,1,1,0);Tk(1,'dp[1] = 1');Ed('01','path')}]);
+B(3,'Ab hum dfs(0, 4) par wapas aaye – 0 ka ek neighbour 2 abhi baaki hai.',[0,()=>{Tk();R(0);N(0,'cur src');N(1,'vis');N(3,'vis');N(4,'dst vis');S.dpHi=-1;S.rv=0;St('ret','BACKTRACK → dfs(0, 4)');H('☝️','Node 0 ka ek neighbour abhi baaki hai','q')}]);
+B(3.6,'Neighbour 2 chunte hain – dfs(2, 4) call hoga, aur dp[2] bhi -1 hai.',[0,()=>{Ed('02','on');N(0,'src');N(2,'cur');R(2);Pu(4,'dfs(2, 4)',1);St('call','dfs(2, 4)')}],[1.8,()=>{St('miss','dp[2] == -1');S.dpHi=2}]);
+B(3.2,'Phir 2 se 3 par jaate hain – dfs(3, 4) dobara call hota hai.',[0,()=>{Ed('23','on');N(2,'');N(3,'cur');R(3);Pu(5,'dfs(3, 4)',2);S.dpHi=-1;St('call','dfs(3, 4) – second visit')}]);
+B(4.2,'Lekin is baar dp[3] = 1 pehle se stored hai – cache hit! Isliye 3 → 4 dobara explore karne ki zaroorat nahi.',[0,()=>{S.dpHi=3;St('hit','dp[3] = 1 (!= -1)');Fx('green');Ed('34','faint');bd('CACHE HIT!\nSKIP 3 → 4');S.rows[5].c='hit'}],[1.8,()=>{Tk(3,'dp[3] = 1');S.rows[5].r=1;S.rows[5].x=' (cached)';S.rv=4;St('ret','return 1 turant → dfs(2, 4)');Fl({d:3},{r:5},'1');Fl({r:5},{r:4},'↑ 1',.75)}]);
+B(3,'dfs(2, 4) bhi dp[2] = 1 store karke 1 return karta hai.',[0,()=>{Tk();bd('');S.rows[5].c='hit';N(3,'vis');Sv(4,2,1,0);Ed('02','path');Ed('23','path')}]);
+B(4.6,'Ab dfs(0, 4) dono results add karta hai: 1 + 1 = 2. Phir dp[0] = 2 store karke 2 return kar deta hai.',[0,()=>{R(0);N(0,'cur src');N(2,'vis');S.rv=0;St('store','count = 1 + 1 = 2');bd('1 + 1 = 2')}],[2,()=>{Sv(0,0,2,null);bd('ANSWER = 2');R(null);Fx('green')}]);
+CH('Code');B(1.8,'',[0,()=>{S.act='ACT IV\nTHE CODE';sfx('act')}],[1.5,()=>{S.act=null}]);
+B(4.2,'Ab poora code ek saath dekhte hain. Yeh solution maan ke chalta hai ki graph DAG hai, yaani koi directed cycle nahi.',[0,()=>{S.mode='code';S.cl=[];bd('');H('🧱','Yeh code DAG ke liye hai – koi cycle nahi','q')}]);
+B(3.6,'Pehla: base case. Jab current node destination ban jaye, ek valid path mil gaya.',[0,()=>{S.cl=[3];H('🎯','Destination = 1 valid path','a')}]);
+B(3.8,'Dusra: agar is node ka answer pehle se calculate ho chuka hai, toh seedha wahi return karo.',[0,()=>{S.cl=[5,6];H('📒','dp[start] != -1 → stored answer return','a')}]);
+B(3.6,'Teesra: har neighbour explore karte hain, kyunki har neighbour alag valid paths de sakta hai.',[0,()=>{S.cl=[10];H('🔁','Har neighbour = naye paths ka source','q')}]);
+B(3.6,'Chautha: har neighbour jitne paths deta hai, unko add karte hain.',[0,()=>{S.cl=[11];H('➕','Neighbours ke paths ka sum','q')}]);
+B(3.6,'Paanchwa: sab neighbours ke baad, total ko dp mein store karo aur return karo.',[0,()=>{S.cl=[14];H('💾','Store karo, phir return karo','a')}]);
+B(3.4,'Initialisation: -1 ka matlab hai ki is node ka answer abhi calculate nahi hua.',[0,()=>{S.cl=[18];H('❓','-1 = abhi calculate nahi hua','q')}]);
+B(3.4,'Aur hum source u se explore shuru karte hain, destination v same rehta hai.',[0,()=>{S.cl=[19];H('🚀','u se shuru, v destination','q')}]);
+CH('Recap');
+B(4,'Final answer: total paths = 2, yaani 0→1→3→4 aur 0→2→3→4.',[0,()=>{S.mode='';S.cl=[];clr();['01','13','34','02','23'].forEach(k=>Ed(k,'path'));[1,2,3].forEach(i=>N(i,'vis'));N(0,'src vis');N(4,'dst vis');S.lab={0:'u',4:'v'};S.rowsOn=0;S.dpOn=1;S.dp=['2','1','1','1','-1'];S.dpHi=-1;S.st=null;S.panel=['0→1→3→4','0→2→3→4'];S.half=1;bd('TOTAL PATHS = 2');H('✅','dp[4] store nahi hota – base case seedha 1 return karta hai','a')}]);
+B(3,'DFS saare possible paths explore karta hai.',[0,()=>{bd('DFS explores all\npossible paths.')}]);
+B(3.2,'Memoization same subproblem ko dobara solve karne se bachata hai.',[0,()=>{bd('Memoization avoids\nsame subproblem again.')}]);
+B(4,'Yahi hai DFS plus memoization. Time complexity O(V + E), space O(V).',[0,()=>{bd('DFS + MEMOIZATION');S.code='Time: O(V + E)   Space: O(V)';H('💡','Achha! Memoization = answer save, kaam repeat nahi','a')}]);
+SG=1;
+let ev=[],tot=0;BT.forEach((b,i)=>{b.t0=tot;b.w=b.s.split(' ').map(w=>w.length+2);b.ws=b.w.reduce((a,x)=>a+x,0);ev.push({t:tot,f:()=>{S.k=i+1}});b.st.forEach(([o,f])=>ev.push({t:tot+o,f}));tot+=b.d});
+
+const cls=(el,c)=>el.setAttribute('class',c),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');let lastK=-1,lastBadge='',lastTh=null,wc=-1,lastFx=0,lastFln=0;
+function render(){const cd=S.mode!='',cm=S.mode=='code';
+EG.forEach(([a,b])=>{const k=''+a+b;cls(eEl[k],'edge '+(S.e[k]||''))});
+nEl.forEach((g,i)=>{cls(g,'n '+(S.n[i]||''));g.querySelector('.lb').textContent=S.lab[i]||''});
+$('g').setAttribute('class',S.sk?'sk':'');
+const r=$('ring');if(S.ring==null||cd){r.style.opacity=0}else{r.style.opacity=1;r.style.transform=`translate(${P[S.ring][0]}px,${P[S.ring][1]}px)`}
+const t=$('tok');if(S.tok&&!cd){t.style.opacity=1;t.style.left=P[S.tok.i][0]-70+'px';t.style.top=P[S.tok.i][1]-170+'px';t.textContent=S.tok.t}else t.style.opacity=0;
+$('title').style.opacity=S.title;$('g').style.opacity=cd?0:S.faint?.15:1;$('g').style.transform=S.zoom?'scale(1.12)':'none';
+const b=$('badge');const bt=cd?'':S.badge;if(bt!==lastBadge){b.textContent=bt;lastBadge=bt;b.classList.remove('pop');void b.offsetWidth;if(bt)b.classList.add('pop')}
+$('top').textContent=`DAY 04 · CONFUSION → INTUITION → CODE · ${S.k}/${BT.length}`;
+$('trail').textContent=S.trail&&!cd?'PATH: '+S.trail.join(' → '):'';
+const c=$('calls');c.style.display=S.rowsOn&&!S.panel&&!cd?'block':'none';let open=-1;S.rows.forEach((x,i)=>{if(x.r==null&&!x.c)open=i});
+c.innerHTML='<div class="h">RECURSION STACK</div>'+S.rows.map((x,i)=>`<div class="r ${x.c}${i==open?' cur':''}${S.rv===i?' recv':''}" style="margin-left:${x.d*34}px">${x.t}${x.r!=null?' → '+x.r:''}${x.x}</div>`).join('');
+const d=$('dp');d.style.display=S.dpOn&&!cd?'block':'none';d.innerHTML='<div class="h">dp[node] = paths to dest</div>'+S.dp.map((v,i)=>`<div class="dr ${i==S.dpHi?'hi'+(S.st&&S.st.k=='miss'?' m':''):''}"><span>dp[${i}]</span><span>${v}</span></div>`).join('');
+const co=$('code');co.textContent=S.code;co.style.display=S.code&&!cd?'block':'none';
+const p=$('panel');p.style.display=S.panel&&!cd?'block':'none';p.className='box'+(S.half?' half':'');p.innerHTML=S.panel?S.panel.join('<br>'):'';
+const sa=$('stat');sa.style.display=S.st&&!cd&&S.rowsOn?'flex':'none';sa.innerHTML=S.st?`<b class="${S.st.k}">${LB[S.st.k]}</b><span>${S.st.t}</span>`:'';
+const cb=$('cb');cb.style.display=cm?'block':'none';cb.innerHTML=cm?CODE.map((l,i)=>`<div class="cl ${S.cl.includes(i)?'on':S.cl.length?'off':''}">${esc(l)||' '}</div>`).join(''):'';
+const th=$('th'),key=S.th&&S.th.t;if(key!==lastTh){lastTh=key;th.className='';if(S.th){void th.offsetWidth;th.className='show '+S.th.k;th.innerHTML=`<span>${S.th.e}</span><div>${S.th.t}</div>`}}
+if(S.fxn!==lastFx){lastFx=S.fxn;if(S.fxn){const f=$('fx');f.className='';void f.offsetWidth;f.className='f_'+S.fx;const st=$('stage');st.classList.remove('shk');if(S.shk){void st.offsetWidth;st.classList.add('shk')}}}
+if(S.fln!==lastFln){lastFln=S.fln;const q=S.fl;S.fl=[];q.forEach(runFl)}
+if(S.act){$('act').innerHTML=S.act.replace('\n','<br>')}$('act').style.opacity=S.act?1:0;$('cta').style.display=S.mode=='cta'?'flex':'none';
+if(S.k!==lastK){lastK=S.k;wc=-1;const q=BT[S.k-1];$('cap').innerHTML=q&&q.s?q.s.split(' ').map(w=>`<i>${w}</i>`).join(' '):''}}
+let T=0,ix=0,play=1,spd=1,last=0;const fit=()=>{const vh=window.visualViewport?visualViewport.height:innerHeight,s=Math.max(.05,Math.min(innerWidth/1080,(vh-$('ctl').offsetHeight-24)/1920));$('stage').style.transform=`scale(${s})`;$('wrap').style.width=1080*s+'px';$('wrap').style.height=1920*s+'px'};
+addEventListener('resize',fit);addEventListener('orientationchange',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
+function sfx(){}
+function pos(o){const r=o.r!=null,c=$(r?'calls':'dp'),e=c.querySelectorAll(r?'.r':'.dr')[r?o.r:o.d];if(!e)return null;return[c.offsetLeft+e.offsetLeft+e.offsetWidth-(r?120:150),c.offsetTop+e.offsetTop+e.offsetHeight/2-26]}
+function runFl(f){const a=pos(f.a),b=pos(f.b);if(!a||!b)return;const el=document.createElement('div');el.className='fl';el.textContent=f.v;$('stage').appendChild(el);if(!el.animate){el.remove();return}const A='translate('+a[0]+'px,'+a[1]+'px)',B='translate('+b[0]+'px,'+b[1]+'px)';el.animate([{transform:A,opacity:0},{transform:A,opacity:1,offset:.12},{transform:B,opacity:1,offset:.88},{transform:B,opacity:0}],{duration:900,delay:f.dl*1000,easing:'ease-in-out',fill:'both'}).onfinish=()=>el.remove()}
+function segs(){const e=$('seg').children;CHP.forEach((c,i)=>{const a=BT[c[1]].t0,b=i+1<CHP.length?BT[CHP[i+1][1]].t0:tot;e[i].firstChild.style.width=Math.min(Math.max((T-a)/(b-a),0),1)*100+'%'})}
+function reset(){init();T=0;ix=0;lastK=-1;lastBadge='';lastTh=null;lastFx=0;lastFln=0;document.querySelectorAll('.fl').forEach(e=>e.remove());render();segs()}
+function seek(tt){reset();T=tt;RP=1;while(ix<ev.length&&ev[ix].t<=T+.001){ev[ix].f();ix++}RP=0;lastFx=S.fxn;render();segs();karaoke()}
+function karaoke(){const b=BT[S.k-1];if(!b)return;const f=Math.min(Math.max((T-b.t0)/(b.d*.9),0),1)*b.ws;let a=0,n=0;for(let i=0;i<b.w.length;i++){if(a<=f)n=i+1;a+=b.w[i]}if(n!==wc){wc=n;[...$('cap').children].forEach((e,i)=>e.classList.toggle('on',i<n))}}
+function loop(nw){const dt=Math.min((nw-last)/1000,.1);last=nw;if(play&&T<tot+1){T+=dt*spd;while(ix<ev.length&&ev[ix].t<=T){ev[ix].f();ix++;render()}karaoke();segs();$('bar').style.width=Math.min(T/tot,1)*100+'%'}requestAnimationFrame(loop)}
+CHP.forEach(()=>{$('seg').innerHTML+='<div><i></i></div>'});
+const anims=st=>($('stage').getAnimations?$('stage').getAnimations({subtree:true}):[]).filter(x=>x.playState===st);
+function ui(){$('pl').disabled=!!play;$('pp').disabled=!play}
+function doPlay(){if(T>=tot)seek(0);play=1;anims('paused').forEach(x=>x.play());ui()}
+function doPause(){play=0;anims('running').forEach(x=>x.pause());ui()}
+$('pl').onclick=doPlay;$('pp').onclick=doPause;$('rs').onclick=()=>{seek(0);doPlay()};
+seek(0);play=0;ui();requestAnimationFrame(nw=>{last=nw;loop(nw)});
+</script></body></html>
